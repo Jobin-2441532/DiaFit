@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using DiaFit.API.Models;
 
 namespace DiaFit.API.Data
@@ -74,6 +75,26 @@ namespace DiaFit.API.Data
                 e.Property(mn => mn.Title).IsRequired().HasMaxLength(200);
                 e.Property(mn => mn.EncryptedContent).IsRequired();
             });
+
+            // Ensure all DateTime values are stored/read as UTC (required by Npgsql timestamptz)
+            var utcDateTimeConverter = new ValueConverter<DateTime, DateTime>(
+                v => v.Kind == DateTimeKind.Utc ? v : (v.Kind == DateTimeKind.Local ? v.ToUniversalTime() : DateTime.SpecifyKind(v, DateTimeKind.Utc)),
+                v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+            var nullableUtcDateTimeConverter = new ValueConverter<DateTime?, DateTime?>(
+                v => v == null ? null : (v.Value.Kind == DateTimeKind.Utc ? v : (v.Value.Kind == DateTimeKind.Local ? v.Value.ToUniversalTime() : DateTime.SpecifyKind(v.Value, DateTimeKind.Utc))),
+                v => v == null ? null : DateTime.SpecifyKind(v.Value, DateTimeKind.Utc));
+
+            foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+            {
+                foreach (var property in entityType.GetProperties())
+                {
+                    if (property.ClrType == typeof(DateTime))
+                        property.SetValueConverter(utcDateTimeConverter);
+                    else if (property.ClrType == typeof(DateTime?))
+                        property.SetValueConverter(nullableUtcDateTimeConverter);
+                }
+            }
         }
     }
 }

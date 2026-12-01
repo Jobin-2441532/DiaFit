@@ -126,6 +126,6 @@ class MedicationLog {
         'dosageMg': dosageMg,
         'frequency': frequency,
         'notes': notes,
-        'scheduledAt': scheduledAt.toIso8601String(),
+        'scheduledAt': scheduledAt.toUtc().toIso8601String(),
       };
 }

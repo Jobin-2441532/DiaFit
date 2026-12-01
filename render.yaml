@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: diafit-api
+    runtime: docker
+    rootDir: DiaFit/DiaFit.API
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: Jwt__Key
+        generateValue: true
+      - key: Jwt__Issuer
+        value: DiaFit.API
+      - key: Jwt__Audience
+        value: DiaFit.Mobile
+      - key: Encryption__Key
+        generateValue: true

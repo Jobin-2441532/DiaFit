@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import '../config/api_config.dart';
 import '../services/token_storage.dart';
 
 class FoodScanScreen extends StatefulWidget {
@@ -18,25 +19,33 @@ class _FoodScanScreenState extends State<FoodScanScreen> {
   bool _loading = false;
   Map<String, dynamic>? _result;
 
-  static const String _baseUrl = 'http://localhost:5103/api/food/analyze';
+  static String get _baseUrl => '${ApiConfig.baseUrl}/food/analyze';
 
   Future<void> _analyze() async {
     if (_foodCtrl.text.isEmpty) return;
     setState(() { _loading = true; _result = null; });
-    final token = await TokenStorage.read();
-    final res = await http.post(
-      Uri.parse(_baseUrl),
-      headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
-      body: jsonEncode({
-        'foodName': _foodCtrl.text.trim(),
-        'calories': double.tryParse(_calCtrl.text) ?? 0,
-        'carbohydratesGrams': double.tryParse(_carbCtrl.text) ?? 0,
-        'proteinGrams': double.tryParse(_proteinCtrl.text) ?? 0,
-        'fatGrams': double.tryParse(_fatCtrl.text) ?? 0,
-      }),
-    );
-    setState(() { _loading = false; });
-    if (res.statusCode == 200) setState(() => _result = jsonDecode(res.body));
+    try {
+      final token = await TokenStorage.read();
+      final res = await http.post(
+        Uri.parse(_baseUrl),
+        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
+        body: jsonEncode({
+          'foodName': _foodCtrl.text.trim(),
+          'calories': double.tryParse(_calCtrl.text) ?? 0,
+          'carbohydratesGrams': double.tryParse(_carbCtrl.text) ?? 0,
+          'proteinGrams': double.tryParse(_proteinCtrl.text) ?? 0,
+          'fatGrams': double.tryParse(_fatCtrl.text) ?? 0,
+        }),
+      );
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          if (res.statusCode == 200) _result = jsonDecode(res.body);
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   Color _suitColor(String? s) {

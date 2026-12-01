@@ -1,12 +1,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../config/api_config.dart';
 import '../models/health_models.dart';
 import 'token_storage.dart';
 
 class HealthService {
-  // Android emulator → use 'http://10.0.2.2:5103/api'
-  // Windows desktop → use 'http://localhost:5103/api'
-  static const String _baseUrl = 'http://localhost:5103/api';
+  static String get _baseUrl => ApiConfig.baseUrl;
 
   Future<Map<String, String>> _authHeaders() async {
     final token = await TokenStorage.read();

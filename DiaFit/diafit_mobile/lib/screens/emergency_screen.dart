@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import '../config/api_config.dart';
 import '../services/token_storage.dart';
 
 class EmergencyScreen extends StatefulWidget {
@@ -17,7 +18,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> with SingleTickerProv
   List<Map<String, dynamic>> _contacts = [];
   bool _loadingContacts = true;
 
-  static const String _baseUrl = 'http://localhost:5103/api';
+  static String get _baseUrl => ApiConfig.baseUrl;
 
   @override
   void initState() {
@@ -28,13 +29,19 @@ class _EmergencyScreenState extends State<EmergencyScreen> with SingleTickerProv
   }
 
   Future<void> _loadContacts() async {
-    final token = await TokenStorage.read();
-    final res = await http.get(Uri.parse('$_baseUrl/emergencycontact'),
-      headers: {'Authorization': 'Bearer $token'});
-    setState(() {
-      _loadingContacts = false;
-      if (res.statusCode == 200) _contacts = List<Map<String, dynamic>>.from(jsonDecode(res.body));
-    });
+    try {
+      final token = await TokenStorage.read();
+      final res = await http.get(Uri.parse('$_baseUrl/emergencycontact'),
+        headers: {'Authorization': 'Bearer $token'});
+      if (mounted) {
+        setState(() {
+          _loadingContacts = false;
+          if (res.statusCode == 200) _contacts = List<Map<String, dynamic>>.from(jsonDecode(res.body));
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadingContacts = false);
+    }
   }
 
   Future<void> _sendAlert() async {
